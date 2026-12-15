@@ -82,6 +82,8 @@ function renderCards(filter='All'){
     <article class="card">
       <a href="#project/${p.id}" aria-labelledby="title-${p.id}">
         <div class="cover ${p.id}"><img src="assets/${esc(p.cover)}" alt="${esc(p.alt)}" loading="${i>2?'lazy':'eager'}">
+          ${p.secondCover?`<img class="second-cover" src="assets/${esc(p.secondCover)}" alt="${esc(p.secondAlt)}" loading="${i>2?'lazy':'eager'}">`:''}
+          ${p.id==='java'?'<div class="scale-labels" aria-hidden="true"><span>5 km</span><span>1 km</span></div>':''}
           <div class="kind">${p.category==='Internships'?'Internship':esc(p.category)}</div>
         </div>
         <h3 id="title-${p.id}">${esc(p.title)}</h3>
@@ -89,7 +91,7 @@ function renderCards(filter='All'){
       <p>${esc(p.summary)}</p>
       <ul class="tags">${p.tags.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul>
     </article>`).join('');
-  $('#count').textContent=visible.length+' of '+group.length+' projects shown';
+  $('#count').textContent=visible.length+' of '+group.length+(group.length===1?' project shown':' projects shown');
 }
 more.onclick=()=>{
   expanded=!expanded;
@@ -115,21 +117,32 @@ let returnTo='', opener=null, normalTitle=document.title;
 const projectById=id=>projects.find(p=>p.id===id);
 const credits=`
   <h2 id="detail-title">Sources &amp; credits</h2>
-  <h3>Portfolio work</h3>
-  <p>The galleries show selected figures from my coursework, BRIN internship and team projects. Each project lists its sources. I translated the Indonesian summaries and the Indramayu map legend into English with help from ChatGPT. The East Java and tomato comparisons use values from the original study tables.</p>
-  <p>The Indramayu and Aceh images contain modified Copernicus Sentinel data (2024 and 2025), accessed through the <a href="https://dataspace.copernicus.eu/">Copernicus Data Space Ecosystem</a>. The Salzburg cover uses a dark colour treatment. The project gallery shows the original colours. The maps use the building dataset supplied in Spatio-Temporal Data Analytics at the University of Salzburg.</p>
-  <h3>Images and writing</h3>
-  <p>The river delta, terraces, rice field cover for SpectraGrow, tomatoes and forested hills are AI-generated illustrations made with OpenAI. They do not depict study results or actual field sites. The portrait comes from my CV. I used ChatGPT to help build the website and draft text from my project materials.</p>
-  <h3>Programme</h3>
-  <p>The <a href="https://master-cde.eu/">Copernicus Master in Digital Earth</a> is an Erasmus Mundus Joint Master co-funded by the European Union. The <a href="https://master-cde.eu/consortium/">partner universities</a> are Paris Lodron University of Salzburg, Université Bretagne Sud and Palacký University Olomouc. Programme, university and EU logos come from the CDE ePortfolio regulations and belong to their respective organisations.</p>
+  <h3>Satellite imagery and coursework</h3>
+  <p>The homepage shows a Sentinel-2 Level-2A true-colour image from 22 October 2026. Credit to the European Union. The image contains modified Copernicus Sentinel data (2026) processed with <a href="https://browser.dataspace.copernicus.eu/">Copernicus Browser</a>. The colour filters affect only the appearance of the background.</p>
+  <p>The Aceh and Indramayu projects contain modified Copernicus Sentinel data (2025 and 2024) accessed through the <a href="https://dataspace.copernicus.eu/">Copernicus Data Space Ecosystem</a>. I used <a href="https://www.chc.ucsb.edu/data/chirps">CHIRPS precipitation</a> in the Indramayu study. The flood mapping workflow draws on Z. Dabiri’s Advanced Remote Sensing course at the University of Salzburg.</p>
+  <p>The image segmentation, London and Salzburg projects use course datasets. The Salzburg thumbnail uses a dark colour treatment. The gallery shows the original map colours.</p>
+  <h3>Research and artwork</h3>
+  <p>The East Java maps and time series come from our unpublished drought study. The tomato graphical abstract comes from <a href="https://doi.org/10.1016/j.saa.2025.126739">Pamungkas et al.</a> I plotted the comparison charts from the two studies’ results tables. The SpectraGrow logo, app screens and model results belong to our PKM-KC team. The egg detection photos come from our BE1 team report.</p>
+  <p>The homepage uses my Gemini-generated portrait. My About me photo comes from my CV. I used ChatGPT to help build the website, translate Indonesian material and draft project descriptions from my reports.</p>
+  <h3>Programme and institutions</h3>
+  <p>The <a href="https://master-cde.eu/">Copernicus Master in Digital Earth</a> is an Erasmus Mundus Joint Master co-funded by the European Union. Its <a href="https://master-cde.eu/consortium/">partner universities</a> are Paris Lodron University of Salzburg, Université Bretagne Sud and Palacký University Olomouc. My study route takes me to Salzburg and Vannes.</p>
+  <p>Institutional logos belong to their respective organisations. The CDE guidelines and my University of Brawijaya report provided the programme and university marks. Other logo sources include <a href="https://newsletter.upm.edu.my/">Universiti Putra Malaysia</a>, <a href="https://sigma.mtsn1kotamalang.sch.id/">MTsN 1 Kota Malang</a>, <a href="https://ippin.org/wp-content/uploads/2025/09/BRIN-logo.jpg">BRIN via IPPIN</a> and <a href="https://www.neliti.com/seameo-biotrop">SEAMEO BIOTROP via Neliti</a>.</p>
   <h3>Typefaces</h3>
   <p>DM Sans and DM Mono are distributed under the SIL Open Font License. <a href="assets/fonts/dm-sans-OFL.txt">DM Sans licence</a> · <a href="assets/fonts/dm-mono-OFL.txt">DM Mono licence</a></p>`;
 function showImage(p,n){
   const item=p.images[n];
-  const src='assets/'+esc(item.file);
-  $('#figure').innerHTML=`<a class="enlarge" href="${src}" target="_blank" rel="noopener" aria-label="Open full-size figure in a new tab"><img src="${src}" alt="${esc(item.alt)}"><span>${icon('zoom')}</span></a>
+  const view=(file,alt,title='')=>`<a class="enlarge" href="assets/${esc(file)}" target="_blank" rel="noopener" aria-label="Open full-size ${esc(title||item.label)} in a new tab">${title?`<strong>${esc(title)}</strong>`:''}<img src="assets/${esc(file)}" alt="${esc(alt)}"><span>${icon('zoom')}</span></a>`;
+  const pictures=item.pair?`<div class="map-comparison">${view(item.file,item.alt,'Before · 5 km')}${view(item.pair,item.pairAlt,'After · 1 km')}</div>`:view(item.file,item.alt);
+  $('#figure').innerHTML=`${pictures}
   <figcaption>${esc(item.caption)} <span>${esc(p.credit||fullName)} · ${esc(p.date)}</span></figcaption>`;
   $$('[data-image]').forEach((b,j)=>b.setAttribute('aria-pressed',j===n));
+}
+function resultTable(result,heading='Soil and land model performance'){
+  return `<figure class="model-table"><table>
+    <caption>${esc(heading)}</caption>
+    <thead><tr>${result.columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+    <tbody>${result.rows.map(([label,score,cv])=>`<tr><th scope="row">${esc(label)}</th><td>${esc(score)}</td><td>${esc(cv)}</td></tr>`).join('')}</tbody>
+  </table><figcaption>${esc(result.note)}</figcaption></figure>`;
 }
 function modelChart(chart){
   const isPercent=chart.unit==='Accuracy';
@@ -157,13 +170,15 @@ function projectDetail(p){
   return `<h2 id="detail-title">${esc(p.title)}</h2>
     <div class="byline">${fullName} · ${esc(p.date)}<br>${esc(p.context)}</div>
     <p class="lead">${esc(p.summary)}</p>
-    ${p.images?.length?`<div class="gallery">
-       <div class="choices" role="group" aria-label="Select a figure">${p.images.map((item,n)=>`<button data-image="${n}">${esc(item.label)}</button>`).join('')}</div>
+    ${p.images?.length?`<div class="gallery gallery-${p.id}">
+       <div ${p.images.length===1?"hidden":""} class="choices" role="group" aria-label="Select a figure">${p.images.map((item,n)=>`<button data-image="${n}">${esc(item.label)}</button>`).join('')}</div>
        <figure id="figure" aria-live="polite"></figure>
     </div>`:''}
     ${p.chart?modelChart(p.chart):''}
     <h3>Approach</h3><p>${esc(p.method)}</p>
     <h3>Findings</h3><p>${esc(p.outcome)}</p>
+    ${p.results?resultTable(p.results):''}
+    ${p.crops?`<details class="crop-details"><summary>Results for all 11 crops <span>${icon('plus')}</span></summary>${resultTable(p.crops,'Crop recommendations')}</details>`:''}
     ${p.stats?`<figure><div class="stats">${p.stats.map(([value,key])=>`<div><strong>${esc(value)}</strong><span>${esc(key)}</span></div>`).join('')}</div><figcaption>${esc(p.caption)} <span>${esc(p.credit||fullName)} · ${esc(p.date)}</span></figcaption></figure>`:''}
     <div class="reflection"><h3>What I learned</h3><p>${esc(p.reflection)}</p>
     <h3>Next step</h3><p>${esc(p.next)}</p></div>
